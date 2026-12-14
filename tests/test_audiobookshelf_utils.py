@@ -1,8 +1,14 @@
 """Tests for AudioBookShelf integration utilities."""
 
 import asyncio
+from datetime import datetime
 
 from echo_journal import audiobookshelf_utils as abs_utils
+
+# The app matches playback to a date in local time, so derive the date the same
+# way; a fixed string only holds in some timezones.
+LAST_UPDATE_MS = 1730000000000
+PLAYBACK_DATE = datetime.fromtimestamp(LAST_UPDATE_MS / 1000).date().isoformat()
 
 
 class FakeClient:
@@ -19,7 +25,7 @@ class FakeClient:
                         "progress": 0.5,
                         "currentTime": 500.0,
                         "isFinished": False,
-                        "lastUpdate": 1730000000000,
+                        "lastUpdate": LAST_UPDATE_MS,
                     }
                 ]
             }
@@ -71,10 +77,7 @@ class FakeClient:
 def test_fetch_playback_activity_book(monkeypatch):
     monkeypatch.setattr(abs_utils.httpx, "AsyncClient", FakeClient)
     monkeypatch.setattr(abs_utils, "AUDIOBOOKSHELF_URL", "http://abs")
-    # lastUpdate timestamp set above corresponds to 2024-10-26 UTC; accept any date
-    # Recompute target date from timestamp for determinism
-    date_str = "2024-10-26"
-    result = asyncio.run(abs_utils.fetch_playback_activity(date_str))
+    result = asyncio.run(abs_utils.fetch_playback_activity(PLAYBACK_DATE))
     assert result and result[0]["title"] == "T"
     assert result[0]["author"] == "A"
     assert result[0]["series"] == "S"
@@ -85,6 +88,6 @@ def test_update_audio_metadata_writes(monkeypatch, tmp_path):
     monkeypatch.setattr(abs_utils, "AUDIOBOOKSHELF_URL", "http://abs")
     md = tmp_path / "2025-01-01.md"
     md.write_text("# Prompt\nP\n\n# Entry\nE", encoding="utf-8")
-    asyncio.run(abs_utils.update_audio_metadata("2024-10-26", md))
+    asyncio.run(abs_utils.update_audio_metadata(PLAYBACK_DATE, md))
     out = md.parent / ".meta" / "2025-01-01.audio.json"
     assert out.exists()

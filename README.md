@@ -17,7 +17,7 @@ Echo Journal is a minimalist FastAPI journaling app designed for **AuADHD minds*
 - **Ultra-low friction** — open → type → save. No clutter, no pressure.  
 - **Optional enrichment** — mood, energy, location, weather, photos, media — all if you want, none if you don’t.
 
-[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE) [![CI](https://github.com/EoghannIrving/echo_journal/actions/workflows/main.yml/badge.svg)](https://github.com/EoghannIrving/echo_journal/actions/workflows/pytest.yml) ![Release](https://img.shields.io/github/v/release/EoghannIrving/echo_journal) ![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-blue) ![Last Commit](https://img.shields.io/github/last-commit/EoghannIrving/echo_journal) [![Built with Human + AI Collaboration](https://img.shields.io/badge/Built%20with-Human%20+%20AI%20Collaboration-blue)](#about-the-development)
+[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE) [![CI](https://github.com/EoghannIrving/echo_journal/actions/workflows/main.yml/badge.svg)](https://github.com/EoghannIrving/echo_journal/actions/workflows/pytest.yml) ![Release](https://img.shields.io/github/v/release/EoghannIrving/echo_journal) ![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-blue) ![Last Commit](https://img.shields.io/github/last-commit/EoghannIrving/echo_journal) [![Built with Human + AI Collaboration](https://img.shields.io/badge/Built%20with-Human%20+%20AI%20Collaboration-blue)](#about-the-development)
 
 ## Table of Contents
 
@@ -94,7 +94,7 @@ Echo Journal is a minimalist FastAPI journaling app designed for **AuADHD minds*
 
 ## Prerequisites
 
-- **Python** 3.10+
+- **Python** 3.11+
 - *(Optional)* **Node.js** 18+ and npm if you plan to modify Tailwind CSS. A prebuilt `static/tailwind.css` is included for immediate use.
 - **Docker** and **Docker Compose** (optional, for containerized deployment). If the `docker compose` command is unavailable, install the [Docker Compose plugin](https://docs.docker.com/compose/install/).
 

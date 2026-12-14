@@ -1121,6 +1121,7 @@ async def stats_page(request: Request):
         raise RuntimeError("Templates not configured")
 
     return templates.TemplateResponse(
+        request,
         "stats.html",
         {"request": request, "stats": stats, "active_page": "stats"},
     )
