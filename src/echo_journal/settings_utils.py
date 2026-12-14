@@ -121,15 +121,11 @@ def save_settings(values: Dict[str, Any], path: Path | None = None) -> Dict[str,
                 config_module = importlib.import_module("echo_journal.config")
                 importlib.reload(config_module)
                 try:
+                    import echo_journal.main as main_module  # pylint: disable=import-outside-toplevel
                     from echo_journal import (
                         audiobookshelf_utils,
                         immich_utils,
                         jellyfin_utils,
-                    )
-                    from echo_journal import (
-                        main as main_module,  # pylint: disable=import-outside-toplevel
-                    )
-                    from echo_journal import (
                         prompt_utils,
                         wordnik_utils,
                     )
