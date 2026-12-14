@@ -21,29 +21,73 @@
   Looks like there's no entry for yesterday. Restart from today?
 </section>
 {% endif %}
+<section id="journal-steps" class="w-full max-w-2xl mx-auto mt-3">
+  <ol class="step-list" aria-label="Journal flow">
+    <li id="step-gate" class="step-pill step-active">1. Mood + Energy</li>
+    <li id="step-prompt" class="step-pill">2. Prompt</li>
+    <li id="step-write" class="step-pill">3. Write</li>
+  </ol>
+</section>
 <section id="mood-energy-section" class="mt-4 w-full text-center space-y-2">
   <p class="font-semibold">Mood &amp; Energy</p>
   {% set mood_value = prefilled_mood %}
   {% set energy_value = prefilled_energy %}
-  <fieldset id="mood-energy" class="mt-2 flex flex-wrap justify-center gap-4 border-0 m-0 p-0">
+  {% set mood_slider_value = 0 %}
+  {% if mood_value == 'sad' %}
+    {% set mood_slider_value = 1 %}
+  {% elif mood_value == 'self-doubt' %}
+    {% set mood_slider_value = 2 %}
+  {% elif mood_value == 'meh' %}
+    {% set mood_slider_value = 3 %}
+  {% elif mood_value == 'okay' %}
+    {% set mood_slider_value = 4 %}
+  {% elif mood_value == 'joyful' %}
+    {% set mood_slider_value = 5 %}
+  {% endif %}
+  {% set energy_slider_value = 0 %}
+  {% if energy_value == 'drained' %}
+    {% set energy_slider_value = 1 %}
+  {% elif energy_value == 'low' %}
+    {% set energy_slider_value = 2 %}
+  {% elif energy_value == 'ok' %}
+    {% set energy_slider_value = 3 %}
+  {% elif energy_value == 'energized' %}
+    {% set energy_slider_value = 4 %}
+  {% endif %}
+  <fieldset id="mood-energy" class="mt-2 flex flex-col gap-4 border-0 m-0 p-0">
     <legend class="sr-only">Mood and energy (optional)</legend>
-    <label for="mood-select" class="sr-only">Mood</label>
-    <select id="mood-select" class="border rounded px-2 py-1 text-sm">
-      <option value="" {% if not mood_value %}selected{% endif %}>Mood</option>
-      <option value="sad" {% if mood_value == 'sad' %}selected{% endif %}>😔 Sad</option>
-      <option value="self-doubt" {% if mood_value == 'self-doubt' %}selected{% endif %}>😶 Self-doubt</option>
-      <option value="meh" {% if mood_value == 'meh' %}selected{% endif %}>😐 Meh</option>
-      <option value="okay" {% if mood_value == 'okay' %}selected{% endif %}>😊 Okay</option>
-      <option value="joyful" {% if mood_value == 'joyful' %}selected{% endif %}>😍 Joyful</option>
-    </select>
-    <label for="energy-select" class="sr-only">Energy</label>
-    <select id="energy-select" class="border rounded px-2 py-1 text-sm">
-      <option value="" {% if not energy_value %}selected{% endif %}>Energy</option>
-      <option value="drained" {% if energy_value == 'drained' %}selected{% endif %}>🪫 Drained</option>
-      <option value="low" {% if energy_value == 'low' %}selected{% endif %}>😴 Low</option>
-      <option value="ok" {% if energy_value == 'ok' %}selected{% endif %}>🙂 OK</option>
-      <option value="energized" {% if energy_value == 'energized' %}selected{% endif %}>⚡ Energized</option>
-    </select>
+    <div class="slider-group">
+      <label for="mood-select" class="font-semibold text-sm">Mood</label>
+      <input
+        id="mood-select"
+        class="mood-energy-slider"
+        type="range"
+        min="0"
+        max="5"
+        step="1"
+        value="{{ mood_slider_value }}"
+        aria-describedby="mood-value-label"
+      >
+      <p id="mood-value-label" class="slider-value text-sm text-gray-600 dark:text-gray-300">
+        {% if mood_value == 'sad' %}😔 Sad{% elif mood_value == 'self-doubt' %}😶 Self-doubt{% elif mood_value == 'meh' %}😐 Meh{% elif mood_value == 'okay' %}😊 Okay{% elif mood_value == 'joyful' %}😍 Joyful{% else %}Not set{% endif %}
+      </p>
+    </div>
+    <div class="slider-group">
+      <label for="energy-select" class="font-semibold text-sm">Energy</label>
+      <input
+        id="energy-select"
+        class="mood-energy-slider"
+        type="range"
+        min="0"
+        max="4"
+        step="1"
+        value="{{ energy_slider_value }}"
+        aria-describedby="energy-value-label"
+      >
+      <p id="energy-value-label" class="slider-value text-sm text-gray-600 dark:text-gray-300">
+        {% if energy_value == 'drained' %}🪫 Drained{% elif energy_value == 'low' %}😴 Low{% elif energy_value == 'ok' %}🙂 OK{% elif energy_value == 'energized' %}⚡ Energized{% else %}Not set{% endif %}
+      </p>
+    </div>
   </fieldset>
   {% if mindloom_defaults_used %}
   <p class="text-xs text-gray-500 dark:text-gray-400">
@@ -61,10 +105,14 @@
     <div class="p-4 mb-1 space-y-1">
         <div class="flex items-center gap-2 w-full">
           <p id="daily-prompt" class="font-sans leading-snug opacity-0 text-left flex-1 min-w-0">{{ prompt }}</p>
-          <div class="flex items-center gap-2">
+          <div class="flex flex-col items-end gap-1">
+            <p class="text-xs text-gray-500 dark:text-gray-400">This prompt doesn’t fit?</p>
+            <div class="flex items-center gap-2">
             <button type="button" id="new-prompt" class="prompt-btn hidden" aria-label="New Prompt">Refresh</button>
-            <button type="button" id="ai-prompt" class="prompt-btn hidden" aria-label="Need inspiration?">Need inspiration?</button>
+            <button type="button" id="ai-prompt" class="prompt-btn hidden" aria-label="Try AI prompt">Try AI prompt</button>
+            <button type="button" id="skip-prompt" class="prompt-btn hidden" aria-label="Write without prompt">Write without prompt</button>
             <button type="button" id="focus-toggle" class="prompt-btn hidden" aria-pressed="false" aria-label="Toggle focus mode">Focus</button>
+            </div>
           </div>
         </div>
       <details id="prompt-meta" class="text-gray-600 dark:text-gray-400">
@@ -81,7 +129,10 @@
   </section>
 </section>
 <section id="editor-section" class="hidden">
-  <section class="w-full mx-auto editor-container p-4 rounded-xl paper-card">
+  <section class="w-full mx-auto editor-container writing-column p-4 rounded-xl paper-card">
+    <p id="fallback-hint" class="hidden mb-2 text-sm text-gray-600 dark:text-gray-300">
+      Try one detail from today: a person, place, moment, or feeling.
+    </p>
     <div id="md-toolbar" class="space-x-2 justify-center markdown-toolbar" aria-label="Formatting toolbar" role="toolbar">
       <button type="button" class="md-btn text-base md:text-2xl" data-action="bold" title="Bold" aria-label="Bold"><strong>B</strong></button>
       <button type="button" class="md-btn text-base md:text-2xl" data-action="italic" title="Italic" aria-label="Italic"><em>I</em></button>
@@ -95,8 +146,9 @@
       rows="4">{{ content }}</textarea>
   </section>
 </section>
-  <section class="w-full mx-auto mt-6 p-4 rounded-xl">
+  <section class="w-full mx-auto mt-6 p-4 rounded-xl writing-column">
     <button id="save-button" class="hidden block w-full max-w-sm mx-auto mt-3 bg-slate-500 text-white rounded-xl py-3 text-lg font-semibold shadow transition hover:bg-slate-600 hover:brightness-105 hover:shadow-lg dark:bg-gray-400 dark:hover:bg-slate-500" aria-label="Save entry">Save Entry</button>
+    <p id="unsaved-indicator" class="mt-2 text-sm text-center text-gray-500 dark:text-gray-400">No unsaved changes.</p>
   </section>
 
   {% if integrations.location or integrations.weather %}
@@ -119,9 +171,9 @@
   </details>
   {% endif %}
 
-    <footer class="w-full mx-auto mt-8 bg-gray-100 dark:bg-[#222] text-[clamp(0.9rem,0.8vw+0.8rem,1rem)] text-gray-500 dark:text-gray-400 text-center leading-snug tracking-wide" id="save-status" aria-live="polite" role="status">
+    <footer class="w-full mx-auto mt-8 bg-gray-100 dark:bg-[#222] text-[clamp(0.9rem,0.8vw+0.8rem,1rem)] text-gray-500 dark:text-gray-400 text-center leading-snug tracking-wide writing-column" id="save-status">
     <img src="/static/icons/echo_journal_transparent_128x128.png" alt="Echo Journal logo" class="h-16 inline align-middle opacity-50 transition">
-    {% if content %}Last saved: loaded from file{% else %}Last saved: no entry yet{% endif %} — Echo Journal
+    <span id="save-status-text" aria-live="polite" role="status">{% if content %}Last saved: loaded from file{% else %}Last saved: no entry yet{% endif %} — Echo Journal</span>
     </footer>
 
     <script>

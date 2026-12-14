@@ -10,6 +10,32 @@
   const readonly = cfg.readonly === true || cfg.readonly === "true";
   const energyLevels = { drained: 1, low: 2, ok: 3, energized: 4 };
   const getEnergyValue = (level) => energyLevels[level] || null;
+  const moodFromSlider = {
+    "1": "sad",
+    "2": "self-doubt",
+    "3": "meh",
+    "4": "okay",
+    "5": "joyful",
+  };
+  const energyFromSlider = {
+    "1": "drained",
+    "2": "low",
+    "3": "ok",
+    "4": "energized",
+  };
+  const moodLabels = {
+    sad: "😔 Sad",
+    "self-doubt": "😶 Self-doubt",
+    meh: "😐 Meh",
+    okay: "😊 Okay",
+    joyful: "😍 Joyful",
+  };
+  const energyLabels = {
+    drained: "🪫 Drained",
+    low: "😴 Low",
+    ok: "🙂 OK",
+    energized: "⚡ Energized",
+  };
   const defaultIntegrations = {
     wordnik: true,
     immich: true,
@@ -141,6 +167,7 @@
     const focusToggle = document.getElementById('focus-toggle');
     const newBtn = document.getElementById('new-prompt');
     const aiBtn = document.getElementById('ai-prompt');
+    const skipBtn = document.getElementById('skip-prompt');
     const restartNotice = document.getElementById('restart-notice');
     if (aiBtn && !integrationSettings.ai) {
       aiBtn.classList.add('hidden');
@@ -149,36 +176,64 @@
     const editorSection = document.getElementById('editor-section');
     const moodSelect = document.getElementById('mood-select');
     const energySelect = document.getElementById('energy-select');
+    const moodValueLabel = document.getElementById('mood-value-label');
+    const energyValueLabel = document.getElementById('energy-value-label');
+    const stepGate = document.getElementById('step-gate');
+    const stepPrompt = document.getElementById('step-prompt');
+    const stepWrite = document.getElementById('step-write');
     const styleSelect = document.getElementById('style-select');
-    const textOnlyToggle = document.getElementById('text-only-toggle');
-    const TEXT_ONLY_KEY = 'ej-text-only-tags';
 
-    const updateTagLabels = (textOnly) => {
-      [moodSelect, energySelect].forEach((sel) => {
-        if (!sel) return;
-        Array.from(sel.options).forEach((opt) => {
-          if (!opt.dataset.label) opt.dataset.label = opt.textContent;
-          const label = opt.dataset.label;
-          if (textOnly) {
-            opt.textContent = label.replace(/^([^A-Za-z0-9\s]+\s*)/, '');
-          } else {
-            opt.textContent = label;
-          }
-        });
-      });
+    const getMoodSelection = () => {
+      if (!moodSelect) return '';
+      return moodFromSlider[moodSelect.value] || '';
     };
 
-    const storedTextOnly = localStorage.getItem(TEXT_ONLY_KEY) === '1';
-    updateTagLabels(storedTextOnly);
-    if (textOnlyToggle) {
-      textOnlyToggle.checked = storedTextOnly;
-      textOnlyToggle.addEventListener('change', () => {
-        const val = textOnlyToggle.checked;
-        localStorage.setItem(TEXT_ONLY_KEY, val ? '1' : '0');
-        updateTagLabels(val);
-      });
-    }
-    let moodEnergyLocked = false;
+    const getEnergySelection = () => {
+      if (!energySelect) return '';
+      return energyFromSlider[energySelect.value] || '';
+    };
+
+    const refreshSliderLabels = () => {
+      const mood = getMoodSelection();
+      const energy = getEnergySelection();
+      if (moodValueLabel) {
+        moodValueLabel.textContent = mood ? moodLabels[mood] : 'Not set';
+      }
+      if (energyValueLabel) {
+        energyValueLabel.textContent = energy ? energyLabels[energy] : 'Not set';
+      }
+    };
+
+    const setStepState = (el, state) => {
+      if (!el) return;
+      el.classList.toggle('step-active', state === 'active');
+      el.classList.toggle('step-complete', state === 'complete');
+    };
+
+    const updateProgressSteps = () => {
+      const gateReady = Boolean(getMoodSelection() && getEnergySelection());
+      const promptVisible =
+        Boolean(promptSection) && !promptSection.classList.contains('hidden');
+      const promptReady = Boolean(
+        (currentPrompt && promptVisible) || promptBypassed
+      );
+      const hasDraft = Boolean(textarea && textarea.value.trim());
+
+      setStepState(stepGate, gateReady ? 'complete' : 'active');
+      if (!gateReady) {
+        setStepState(stepPrompt, '');
+        setStepState(stepWrite, '');
+        return;
+      }
+      setStepState(stepPrompt, promptReady ? 'complete' : 'active');
+      if (!promptReady) {
+        setStepState(stepWrite, '');
+        return;
+      }
+      setStepState(stepWrite, hasDraft ? 'complete' : 'active');
+    };
+
+    refreshSliderLabels();
     let delay = 0;
     if (restartNotice) {
       const removeNotice = () => restartNotice.remove();
@@ -214,8 +269,10 @@
     const catEl = document.getElementById('prompt-category');
     const anchorEl = document.getElementById('prompt-anchor');
     const textarea = document.getElementById('journal-text');
-    if (prefilledMood && moodSelect) moodSelect.value = prefilledMood;
-    if (prefilledEnergy && energySelect) energySelect.value = prefilledEnergy;
+    const fallbackHint = document.getElementById('fallback-hint');
+    const saveStatusText = document.getElementById('save-status-text');
+    const unsavedIndicator = document.getElementById('unsaved-indicator');
+    let promptBypassed = false;
     const stored = localStorage.getItem(promptKey);
     if (stored) {
       try {
@@ -230,13 +287,26 @@
       if (promptSection) promptSection.classList.remove('hidden');
       if (promptEl) {
         promptEl.textContent = currentPrompt;
+        if (fallbackHint) fallbackHint.classList.add('hidden');
         const totalDelay = animateText(promptEl, startDelay, 15, 40);
         const showEditor = () => {
           if (editorSection) {
             editorSection.classList.remove('hidden');
-            if (textarea) textarea.dispatchEvent(new Event('input'));
+            if (textarea) {
+              textarea.dispatchEvent(new Event('input'));
+              textarea.scrollIntoView({
+                behavior: "smooth",
+                block: "start",
+              });
+              textarea.focus({ preventScroll: true });
+            }
           }
-          const buttons = [newBtn, integrationSettings.ai ? aiBtn : null, focusToggle].filter(Boolean);
+          const buttons = [
+            newBtn,
+            integrationSettings.ai ? aiBtn : null,
+            skipBtn,
+            focusToggle,
+          ].filter(Boolean);
           buttons.forEach(btn => btn.classList.remove('hidden'));
         };
         setTimeout(showEditor, totalDelay + 200);
@@ -249,29 +319,92 @@
         anchorEl.textContent = currentAnchor || '';
         anchorEl.classList.toggle('hidden', !currentAnchor);
       }
+      updateProgressSteps();
+    };
+
+    const revealEditorWithoutPrompt = (message) => {
+      promptBypassed = true;
+      currentPrompt = "";
+      currentCategory = "";
+      currentAnchor = "";
+      if (promptSection) promptSection.classList.remove("hidden");
+      if (promptEl) {
+        promptEl.textContent = message;
+        promptEl.classList.remove("opacity-0");
+      }
+      if (catEl) {
+        catEl.textContent = "";
+        catEl.classList.add("hidden");
+      }
+      if (anchorEl) {
+        anchorEl.textContent = "";
+        anchorEl.classList.add("hidden");
+      }
+      if (fallbackHint) fallbackHint.classList.remove("hidden");
+      if (editorSection) editorSection.classList.remove("hidden");
+      const buttons = [
+        newBtn,
+        integrationSettings.ai ? aiBtn : null,
+        skipBtn,
+        focusToggle,
+      ].filter(Boolean);
+      buttons.forEach((btn) => btn.classList.remove("hidden"));
+      if (textarea) {
+        textarea.dispatchEvent(new Event("input"));
+        textarea.scrollIntoView({
+          behavior: "smooth",
+          block: "start",
+        });
+        textarea.focus({ preventScroll: true });
+      }
+      updateProgressSteps();
     };
 
     const hasEntryContent = textarea && textarea.value.trim() !== '';
-    let promptShown = false;
     if (hasEntryContent) {
-      if (moodSelect) moodSelect.disabled = true;
-      if (energySelect) energySelect.disabled = true;
-      moodEnergyLocked = true;
+      if (promptSection) promptSection.classList.remove("hidden");
+      if (editorSection) editorSection.classList.remove("hidden");
+      if (!currentPrompt && promptEl) {
+        promptEl.textContent = "Prompt unavailable for this entry.";
+        promptEl.classList.remove("opacity-0");
+        if (fallbackHint) fallbackHint.classList.remove("hidden");
+      }
+      const buttons = [
+        newBtn,
+        integrationSettings.ai ? aiBtn : null,
+        skipBtn,
+        focusToggle,
+      ].filter(Boolean);
+      buttons.forEach((btn) => btn.classList.remove("hidden"));
     }
-    const initialMood =
-      (moodSelect ? moodSelect.value : "") || prefilledMood;
-    const initialEnergy =
-      (energySelect ? energySelect.value : "") || prefilledEnergy;
+    const initialMood = getMoodSelection() || prefilledMood;
+    const initialEnergy = getEnergySelection() || prefilledEnergy;
     if (currentPrompt && (hasEntryContent || (initialMood && initialEnergy))) {
       revealPrompt();
-      promptShown = true;
+    }
+
+    let lastSavedContent = textarea ? textarea.value : '';
+    const setStatus = (message, isError = false) => {
+      if (!saveStatusText) return;
+      saveStatusText.textContent = message;
+      saveStatusText.classList.toggle('error-text', isError);
+    };
+
+    const setUnsavedState = (message, isError = false) => {
+      if (!unsavedIndicator) return;
+      unsavedIndicator.textContent = message;
+      unsavedIndicator.classList.toggle('error-text', isError);
+    };
+
+    if (hasEntryContent) {
+      setUnsavedState('No unsaved changes.');
+    } else {
+      setUnsavedState('Start writing when your prompt appears.');
     }
 
     const maybeFetchPrompt = async () => {
-      const mood =
-        (moodSelect ? moodSelect.value : '') || prefilledMood;
-      const energyStr =
-        (energySelect ? energySelect.value : '') || prefilledEnergy;
+      const mood = getMoodSelection() || prefilledMood;
+      const energyStr = getEnergySelection() || prefilledEnergy;
       const energy = getEnergyValue(energyStr);
       const style = styleSelect ? styleSelect.value : '';
       // Only fetch when mood and energy are chosen
@@ -281,7 +414,7 @@
       if (promptEl) promptEl.textContent = '';
       if (promptEl) promptEl.classList.add('opacity-0');
       if (editorSection) editorSection.classList.add('hidden');
-      [newBtn, integrationSettings.ai ? aiBtn : null, focusToggle]
+      [newBtn, integrationSettings.ai ? aiBtn : null, skipBtn, focusToggle]
         .filter(Boolean)
         .forEach(btn => btn.classList.add('hidden'));
       try {
@@ -289,22 +422,48 @@
         if (style) params.set('style', style);
         const res = await fetch(`/api/new_prompt?${params.toString()}`);
         if (res.ok) {
+          promptBypassed = false;
           const data = await res.json();
           currentPrompt = data.prompt;
           currentCategory = data.category || '';
           currentAnchor = data.anchor || '';
           revealPrompt(0);
-          promptShown = true;
           localStorage.setItem(promptKey, JSON.stringify({ prompt: currentPrompt, category: currentCategory, anchor: currentAnchor }));
+          setUnsavedState('Prompt ready. Start writing.');
+        } else {
+          revealEditorWithoutPrompt(
+            "Couldn't generate a prompt right now. You can still write."
+          );
+          setUnsavedState("Prompt unavailable. Write freely.");
         }
-      } catch (_) {}
+      } catch (_) {
+        revealEditorWithoutPrompt(
+          "Couldn't generate a prompt right now. You can still write."
+        );
+        setUnsavedState("Prompt unavailable. Write freely.");
+      }
+    };
+
+    let sliderFetchTimer = null;
+    const handleSliderInteraction = () => {
+      refreshSliderLabels();
+      promptBypassed = false;
+      updateProgressSteps();
+      if (sliderFetchTimer) {
+        clearTimeout(sliderFetchTimer);
+      }
+      sliderFetchTimer = setTimeout(() => {
+        void maybeFetchPrompt();
+      }, 180);
     };
 
     if (moodSelect) {
-      moodSelect.addEventListener('change', maybeFetchPrompt);
+      moodSelect.addEventListener("input", handleSliderInteraction);
+      moodSelect.addEventListener("change", handleSliderInteraction);
     }
     if (energySelect) {
-      energySelect.addEventListener('change', maybeFetchPrompt);
+      energySelect.addEventListener("input", handleSliderInteraction);
+      energySelect.addEventListener("change", handleSliderInteraction);
     }
     if (styleSelect) {
       styleSelect.addEventListener('change', maybeFetchPrompt);
@@ -338,6 +497,14 @@
     if (textarea && saveButton) {
       const toggleSaveVisibility = () => {
         saveButton.classList.toggle('hidden', textarea.value.trim() === '');
+        updateProgressSteps();
+        if (textarea.value === lastSavedContent) {
+          setUnsavedState('No unsaved changes.');
+        } else if (textarea.value.trim() === '') {
+          setUnsavedState('No text yet.');
+        } else {
+          setUnsavedState('Unsaved changes.');
+        }
       };
       toggleSaveVisibility();
       textarea.addEventListener('input', toggleSaveVisibility);
@@ -382,8 +549,9 @@
     if (newBtn && promptEl) {
       newBtn.addEventListener('click', async (e) => {
         e.preventDefault();
-        const mood = moodSelect ? moodSelect.value : '';
-        const energyStr = energySelect ? energySelect.value : '';
+        promptBypassed = false;
+        const mood = getMoodSelection();
+        const energyStr = getEnergySelection();
         const energy = getEnergyValue(energyStr);
         const params = new URLSearchParams();
         if (mood) params.append('mood', mood);
@@ -397,6 +565,7 @@
             currentCategory = data.category || '';
             currentAnchor = data.anchor || '';
             promptEl.textContent = currentPrompt;
+            if (fallbackHint) fallbackHint.classList.add('hidden');
             if (catEl) {
               catEl.textContent = currentCategory;
               catEl.classList.toggle('hidden', !currentCategory);
@@ -406,6 +575,7 @@
               anchorEl.classList.toggle('hidden', !currentAnchor);
             }
             localStorage.setItem(promptKey, JSON.stringify({ prompt: currentPrompt, category: currentCategory, anchor: currentAnchor }));
+            updateProgressSteps();
           }
         } catch (_) {}
       });
@@ -414,8 +584,9 @@
     if (aiBtn && promptEl) {
       aiBtn.addEventListener('click', async (e) => {
         e.preventDefault();
-        const mood = moodSelect ? moodSelect.value : '';
-        const energyStr = energySelect ? energySelect.value : '';
+        promptBypassed = false;
+        const mood = getMoodSelection();
+        const energyStr = getEnergySelection();
         const energy = getEnergyValue(energyStr);
         const params = new URLSearchParams();
         if (mood) params.append('mood', mood);
@@ -429,6 +600,7 @@
             currentCategory = '';
             currentAnchor = data.anchor || '';
             promptEl.textContent = currentPrompt;
+            if (fallbackHint) fallbackHint.classList.add('hidden');
             if (catEl) {
               catEl.textContent = '';
               catEl.classList.add('hidden');
@@ -438,6 +610,7 @@
               anchorEl.classList.toggle('hidden', !currentAnchor);
             }
             localStorage.setItem(promptKey, JSON.stringify({ prompt: currentPrompt, category: currentCategory, anchor: currentAnchor }));
+            updateProgressSteps();
           } else {
             let msg = 'Failed to fetch AI prompt.';
             try {
@@ -452,12 +625,23 @@
       });
     }
 
+    if (skipBtn) {
+      skipBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        revealEditorWithoutPrompt("Prompt skipped for this entry.");
+        if (textarea) textarea.focus();
+        setUnsavedState('Prompt skipped. Write freely.');
+      });
+    }
+
     if (saveButton) {
       saveButton.addEventListener('click', async () => {
         if (saveButton.disabled) {
           return;
         }
         saveButton.disabled = true;
+        setStatus('Saving... — Echo Journal');
+        setUnsavedState('Saving...');
         const content = document.getElementById('journal-text').value;
         const date = entryDate;
         const prompt = currentPrompt;
@@ -480,10 +664,9 @@
             code: parseInt(weatherEl.dataset.code, 10)
           };
         }
-        const mood = moodSelect ? moodSelect.value : '';
-        const energy = energySelect ? energySelect.value : '';
+        const mood = getMoodSelection();
+        const energy = getEnergySelection();
 
-        const status = document.getElementById('save-status');
         try {
           console.debug('Saving entry with tz_offset', tz_offset, 'client time', new Date().toString());
           const response = await fetch('/entry', {
@@ -507,8 +690,8 @@
           });
 
           if (!response.ok) {
-            status.textContent = 'Save failed. Server error.';
-            status.classList.add('error-text');
+            setStatus('Save failed. Server error. — Echo Journal', true);
+            setUnsavedState('Save failed. Try again.', true);
             saveButton.disabled = false;
             return;
           }
@@ -516,22 +699,23 @@
           const result = await response.json();
           console.debug('Save entry response', result);
           if (result.status === 'success') {
-            status.textContent = 'Last saved: just now — Echo Journal';
-            status.classList.remove('error-text');
-            if (!moodEnergyLocked) {
-              if (moodSelect) moodSelect.disabled = true;
-              if (energySelect) energySelect.disabled = true;
-              moodEnergyLocked = true;
-            }
+            const savedAt = new Date().toLocaleTimeString([], {
+              hour: '2-digit',
+              minute: '2-digit',
+            });
+            setStatus(`Last saved: ${savedAt} — Echo Journal`);
+            setUnsavedState('No unsaved changes.');
+            lastSavedContent = content;
           } else {
-            status.textContent = 'Save failed. Please try again.';
-            status.classList.add('error-text');
+            setStatus('Save failed. Please try again. — Echo Journal', true);
+            setUnsavedState('Save failed. Try again.', true);
           }
         } catch (err) {
-          status.textContent = 'Save failed. Network error.';
-          status.classList.add('error-text');
+          setStatus('Save failed. Network error. — Echo Journal', true);
+          setUnsavedState('Save failed. Check network and retry.', true);
         }
         saveButton.disabled = false;
+        updateProgressSteps();
       });
     }
 
@@ -582,5 +766,6 @@
     if (!readonly && integrationSettings.location) {
       fetchGeolocationDetails();
     }
+    updateProgressSteps();
   });
 })();

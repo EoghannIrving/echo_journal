@@ -4,6 +4,7 @@ import os
 from pathlib import Path
 from typing import overload
 
+from .app_paths import discover_app_dir
 from .env_utils import load_env as _load_env
 from .settings_utils import load_settings
 
@@ -61,11 +62,9 @@ def _get_setting(key: str, default: str | None = None) -> str | None:
     return value
 
 
-# Derive the application directory from this file location.  This allows the
-# code to run from arbitrary paths without requiring users to set ``APP_DIR``
-# manually.  An environment variable can still override the value for advanced
-# scenarios such as tests or non-standard deployments.
-DEFAULT_APP_DIR = Path(__file__).resolve().parent.parent
+# Resolve the application directory from known layouts. This keeps Docker and
+# source-tree runs working without requiring ``APP_DIR`` to be set manually.
+DEFAULT_APP_DIR = discover_app_dir(__file__)
 # Allow overriding important paths via environment variables for easier testing
 # and deployment in restricted environments.
 APP_DIR = Path(_get_setting("APP_DIR", str(DEFAULT_APP_DIR)))

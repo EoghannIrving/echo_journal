@@ -38,7 +38,7 @@ body {
 textarea.journal-textarea {
   display: block;
   width: 100%;
-  max-width: 100%;
+  max-width: 72ch;
   margin-left: auto;
   margin-right: auto;
   min-height: 10rem;
@@ -116,6 +116,10 @@ textarea.journal-textarea:focus {
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
+}
+
+.writing-column {
+  max-width: min(80ch, 100%);
 }
 .dark .editor-container {
   background-color: transparent;
@@ -196,6 +200,23 @@ select {
   border-color: #4b5563;
 }
 
+.slider-group {
+  width: min(30rem, 100%);
+  margin: 0 auto;
+  text-align: left;
+}
+
+.mood-energy-slider {
+  width: 100%;
+  margin-top: 0.35rem;
+  accent-color: #64748b;
+}
+
+.slider-value {
+  margin-top: 0.25rem;
+  min-height: 1.5rem;
+}
+
 summary::marker,
 summary::-webkit-details-marker {
   color: #4b5563;
@@ -208,12 +229,14 @@ summary::-webkit-details-marker {
 
 
 .prompt-btn {
-  font-size: 0.625rem;
+  font-size: 0.875rem;
   color: #4b5563;
-  padding: 0.0625rem 0.375rem;
+  padding: 0.35rem 0.7rem;
   border: 1px solid #d1d5db;
   border-radius: 0.25rem;
   background-color: #f9fafb;
+  min-height: 2.25rem;
+  line-height: 1.1;
 }
 
 .prompt-btn:hover {
@@ -231,6 +254,56 @@ summary::-webkit-details-marker {
 }
 
 .hidden { display: none; }
+
+.step-list {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.step-pill {
+  border-radius: 9999px;
+  border: 1px solid #d1d5db;
+  background-color: #f9fafb;
+  color: #6b7280;
+  padding: 0.3rem 0.7rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.step-pill.step-active {
+  border-color: #64748b;
+  background-color: #e2e8f0;
+  color: #334155;
+}
+
+.step-pill.step-complete {
+  border-color: #16a34a;
+  background-color: #dcfce7;
+  color: #166534;
+}
+
+.dark .step-pill {
+  border-color: #4b5563;
+  background-color: #374151;
+  color: #d1d5db;
+}
+
+.dark .step-pill.step-active {
+  border-color: #94a3b8;
+  background-color: #334155;
+  color: #e5e7eb;
+}
+
+.dark .step-pill.step-complete {
+  border-color: #22c55e;
+  background-color: #14532d;
+  color: #dcfce7;
+}
 
 .meta-card {
   border-radius: 0.75rem;

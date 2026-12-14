@@ -514,6 +514,44 @@ def _with_updated_energy(frontmatter: str | None, energy: str | None) -> str | N
     return _update_field(frontmatter, "energy", energy)
 
 
+def _normalize_mood_value(raw: object) -> str | None:
+    """Normalize slider or string mood payloads to canonical string values."""
+    mood_map = {
+        "1": "sad",
+        "2": "self-doubt",
+        "3": "meh",
+        "4": "okay",
+        "5": "joyful",
+        "sad": "sad",
+        "self-doubt": "self-doubt",
+        "meh": "meh",
+        "okay": "okay",
+        "joyful": "joyful",
+    }
+    cleaned = bleach.clean(str(raw or "")).strip().lower()
+    if not cleaned:
+        return None
+    return mood_map.get(cleaned, cleaned)
+
+
+def _normalize_energy_value(raw: object) -> str | None:
+    """Normalize slider or string energy payloads to canonical string values."""
+    energy_map = {
+        "1": "drained",
+        "2": "low",
+        "3": "ok",
+        "4": "energized",
+        "drained": "drained",
+        "low": "low",
+        "ok": "ok",
+        "energized": "energized",
+    }
+    cleaned = bleach.clean(str(raw or "")).strip().lower()
+    if not cleaned:
+        return None
+    return energy_map.get(cleaned, cleaned)
+
+
 def _sanitize_location_label(location: dict | None) -> str | None:
     """Return a cleaned location label safe for YAML frontmatter."""
     if not location:
@@ -581,8 +619,21 @@ async def save_entry(data: dict):  # pylint: disable=too-many-locals
     )
     location = data.get("location") or {}
     weather = data.get("weather")
-    mood = bleach.clean(data.get("mood") or "").strip() or None
-    energy = bleach.clean(data.get("energy") or "").strip() or None
+    mood_raw = data.get("mood")
+    if mood_raw in (None, ""):
+        mood_raw = (
+            data.get("mood_value") or data.get("mood_select") or data.get("moodSlider")
+        )
+    energy_raw = data.get("energy")
+    if energy_raw in (None, ""):
+        energy_raw = (
+            data.get("energy_value")
+            or data.get("energy_select")
+            or data.get("energySlider")
+        )
+
+    mood = _normalize_mood_value(mood_raw)
+    energy = _normalize_energy_value(energy_raw)
     integrations = data.get("integrations") or {}
     tz_offset = data.get("tz_offset")
     try:

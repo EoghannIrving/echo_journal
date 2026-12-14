@@ -10,6 +10,7 @@ import base64
 import json
 import logging
 import os
+import re
 import shutil
 import sys
 import tempfile
@@ -108,8 +109,10 @@ def test_mood_energy_prefilled_on_reload(test_client):
     try:
         resp = test_client.get("/")
         assert resp.status_code == 200
-        assert '<option value="joyful" selected>' in resp.text
-        assert '<option value="energized" selected>' in resp.text
+        assert re.search(r'id="mood-select"[^>]*type="range"[^>]*value="5"', resp.text)
+        assert re.search(
+            r'id="energy-select"[^>]*type="range"[^>]*value="4"', resp.text
+        )
     finally:
         file_path.unlink()
 
@@ -133,8 +136,8 @@ def test_mindloom_defaults_prefill_when_no_entry(test_client, monkeypatch):
     resp = test_client.get("/")
     assert resp.status_code == 200
     html = resp.text
-    assert '<option value="meh" selected>' in html
-    assert '<option value="ok" selected>' in html
+    assert re.search(r'id="mood-select"[^>]*type="range"[^>]*value="3"', html)
+    assert re.search(r'id="energy-select"[^>]*type="range"[^>]*value="3"', html)
     assert (
         f"Using your latest Mindloom mood ({source_date.isoformat()}) as defaults."
         in html
@@ -542,6 +545,24 @@ def test_mood_and_energy_saved(test_client):
     assert "mood: joyful" in frontmatter
     assert "energy: energized" in frontmatter
     assert "..." not in frontmatter
+
+
+def test_mood_and_energy_numeric_slider_values_saved(test_client):
+    """Numeric slider payload values should be normalized into string fields."""
+    payload = {
+        "date": "2020-01-13",
+        "content": "entry",
+        "prompt": "prompt",
+        "mood": "5",
+        "energy": "4",
+    }
+    resp = test_client.post("/entry", json=payload)
+    assert resp.status_code == 200
+    text = (main.DATA_DIR / "2020-01-13.md").read_text(encoding="utf-8")
+    frontmatter, _ = split_frontmatter(text)
+    assert frontmatter is not None
+    assert "mood: joyful" in frontmatter
+    assert "energy: energized" in frontmatter
 
 
 def test_save_entry_missing_fields(test_client):

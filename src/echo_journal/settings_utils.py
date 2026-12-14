@@ -11,6 +11,8 @@ from typing import (
 
 import yaml
 
+from .app_paths import discover_app_dir
+
 # ``settings.yaml`` should live alongside the journal data so that it persists
 # outside of the application container.  Store it within a dedicated
 # ``.settings`` directory under ``/journals`` by default, but allow the
@@ -19,10 +21,8 @@ import yaml
 # data directory does not contain a settings file we fall back to looking
 # inside ``APP_DIR`` so that bundled defaults can be used on first run.
 DATA_DIR = Path(os.getenv("DATA_DIR", "/journals"))
-# Derive ``APP_DIR`` from this file location so the application can locate
-# bundled resources without manual configuration. Advanced deployments can
-# still override this via the ``APP_DIR`` environment variable.
-DEFAULT_APP_DIR = Path(__file__).resolve().parent.parent
+# Resolve ``APP_DIR`` from common layouts without requiring manual overrides.
+DEFAULT_APP_DIR = discover_app_dir(__file__)
 APP_DIR = Path(os.getenv("APP_DIR", str(DEFAULT_APP_DIR)))
 SETTINGS_PATH = Path(
     os.getenv("SETTINGS_PATH", DATA_DIR / ".settings" / "settings.yaml")
